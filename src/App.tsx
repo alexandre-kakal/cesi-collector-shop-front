@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { QueryProvider } from '@/providers/query-provider'
 
 // Layouts
 import { PublicLayout } from '@/components/layout/PublicLayout'
@@ -30,8 +31,9 @@ import { Role } from '@/lib/types'
 function App() {
   return (
     <ErrorBoundary>
-      <BrowserRouter>
-        <Routes>
+      <QueryProvider>
+        <BrowserRouter>
+          <Routes>
         {/* Public Routes */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
@@ -60,8 +62,9 @@ function App() {
         </Route>
       </Routes>
 
-        <Toaster />
-      </BrowserRouter>
+          <Toaster />
+        </BrowserRouter>
+      </QueryProvider>
     </ErrorBoundary>
   )
 }

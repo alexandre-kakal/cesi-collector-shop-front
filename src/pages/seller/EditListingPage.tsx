@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useEffect } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ListingForm } from '@/components/listings/ListingForm'
-import { useListingsStore } from '@/stores/listingsStore'
-import { useAuthStore } from '@/stores/authStore'
+import { useListing, useUpdateListing } from '@/hooks/use-listings'
+import { useSession } from '@/hooks/use-auth'
 import type { ListingFormData } from '@/lib/types'
 import { ListingStatus } from '@/lib/types'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,37 +12,41 @@ import { ArrowLeft } from 'lucide-react'
 export function EditListingPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const user = useAuthStore((state) => state.user)
-  const listings = useListingsStore((state) => state.listings)
-  const updateListing = useListingsStore((state) => state.updateListing)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const listing = listings.find((l) => l.id === id)
+  const { data: user } = useSession()
+  const { data: listing, isLoading } = useListing(id || '')
+  const updateMutation = useUpdateListing()
 
   useEffect(() => {
     // Redirect if listing doesn't exist, doesn't belong to user, or is not PENDING
-    if (!listing || listing.sellerId !== user?.id || listing.status !== ListingStatus.PENDING) {
+    if (!isLoading && (!listing || listing.sellerId !== user?.id || listing.status !== ListingStatus.PENDING)) {
       toast.error('Cette annonce ne peut pas être modifiée')
       navigate('/seller/listings')
     }
-  }, [listing, user, navigate])
+  }, [listing, user, navigate, isLoading])
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <p className="text-muted-foreground">Chargement...</p>
+      </div>
+    )
+  }
 
   if (!listing) return null
 
   const handleSubmit = async (data: ListingFormData) => {
-    setIsSubmitting(true)
-    try {
-      // Simulate API delay
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+    const formData = new FormData()
+    formData.append('title', data.title)
+    formData.append('description', data.description)
+    formData.append('price', data.price.toString())
+    formData.append('categoryId', data.categoryId)
 
-      updateListing(listing.id, data)
-      toast.success('Annonce modifiée avec succès !')
-      navigate('/seller/listings')
-    } catch (error) {
-      toast.error('Une erreur est survenue lors de la modification')
-    } finally {
-      setIsSubmitting(false)
-    }
+    data.photos.forEach((file) => {
+      formData.append('photos', file)
+    })
+
+    await updateMutation.mutateAsync({ id: listing.id, data: formData })
+    navigate('/seller/listings')
   }
 
   // Convert existing photos to File objects (mock for this demo)
@@ -72,10 +76,10 @@ export function EditListingPage() {
               description: listing.description || '',
               price: listing.price,
               categoryId: listing.categoryId,
-              photos: defaultPhotos,
+              photos: [],
             }}
             onSubmit={handleSubmit}
-            isSubmitting={isSubmitting}
+            isSubmitting={updateMutation.isPending}
             submitLabel="Enregistrer les modifications"
           />
         </CardContent>

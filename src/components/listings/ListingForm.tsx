@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select } from '@/components/ui/select'
 import { PhotoUpload } from './PhotoUpload'
-import { useCategoriesStore } from '@/stores/categoriesStore'
+import { useCategories } from '@/hooks/use-categories'
 import { ListingFormData } from '@/lib/types'
 
 const listingSchema = z.object({
@@ -31,7 +31,7 @@ export function ListingForm({
   isSubmitting = false,
   submitLabel = 'Publier l\'annonce',
 }: ListingFormProps) {
-  const categories = useCategoriesStore((state) => state.categories)
+  const { data: categories = [] } = useCategories()
 
   const {
     register,

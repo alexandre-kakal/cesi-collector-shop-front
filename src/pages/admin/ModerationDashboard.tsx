@@ -1,10 +1,6 @@
 import { useState, useMemo } from 'react'
-import { useListingsStore } from '@/stores/listingsStore'
-import { useModerationStore } from '@/stores/moderationStore'
-import { useAuthStore } from '@/stores/authStore'
-import { enrichListings } from '@/lib/mock-data'
+import { useModerationQueue, useApproveListing, useRejectListing } from '@/hooks/use-moderation'
 import type { Listing } from '@/lib/types'
-import { ListingStatus } from '@/lib/types'
 import { ModerationTable } from '@/components/moderation/ModerationTable'
 import {
   Dialog,
@@ -22,27 +18,23 @@ import { Badge } from '@/components/ui/badge'
 import { Shield } from 'lucide-react'
 
 export function ModerationDashboard() {
-  const user = useAuthStore((state) => state.user)
-  const allListings = useListingsStore((state) => state.listings)
-  const approveListing = useModerationStore((state) => state.approveListing)
-  const rejectListing = useModerationStore((state) => state.rejectListing)
+  const { data: allListings = [], isLoading } = useModerationQueue()
+  const approveMutation = useApproveListing()
+  const rejectMutation = useRejectListing()
 
   const [listingToReject, setListingToReject] = useState<Listing | null>(null)
   const [rejectionReason, setRejectionReason] = useState('')
 
   const enrichedListings = useMemo(
     () =>
-      enrichListings(allListings.filter((l) => l.status === ListingStatus.PENDING)).sort(
-        (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
+      [...allListings].sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
       ),
     [allListings]
   )
 
-  const handleApprove = (listing: Listing) => {
-    if (!user) return
-
-    approveListing(user.id, listing.id)
-    toast.success(`Annonce "${listing.title}" approuvée avec succès !`)
+  const handleApprove = async (listing: Listing) => {
+    await approveMutation.mutateAsync(listing.id)
   }
 
   const handleRejectClick = (listing: Listing) => {
@@ -50,18 +42,25 @@ export function ModerationDashboard() {
     setRejectionReason('')
   }
 
-  const confirmReject = () => {
-    if (!user || !listingToReject) return
+  const confirmReject = async () => {
+    if (!listingToReject) return
 
     if (!rejectionReason.trim()) {
       toast.error('Veuillez indiquer un motif de rejet')
       return
     }
 
-    rejectListing(user.id, listingToReject.id, rejectionReason)
-    toast.success(`Annonce "${listingToReject.title}" rejetée`)
+    await rejectMutation.mutateAsync({ id: listingToReject.id, reason: rejectionReason })
     setListingToReject(null)
     setRejectionReason('')
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <p className="text-muted-foreground">Chargement...</p>
+      </div>
+    )
   }
 
   return (

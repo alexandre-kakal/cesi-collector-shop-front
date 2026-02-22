@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { useListingsStore } from '@/stores/listingsStore'
-import { enrichListings } from '@/lib/mock-data'
+import { useListing } from '@/hooks/use-listings'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
@@ -10,12 +9,19 @@ import { ArrowLeft, Mail, ChevronLeft, ChevronRight } from 'lucide-react'
 
 export function ListingDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const listings = useListingsStore((state) => state.listings)
-  const listing = enrichListings(listings).find((l) => l.id === id)
+  const { data: listing, isLoading, isError } = useListing(id || '')
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0)
 
-  if (!listing) {
+  if (isLoading) {
+    return (
+      <div className="container mx-auto px-4 py-16 flex items-center justify-center">
+        <p className="text-muted-foreground">Chargement...</p>
+      </div>
+    )
+  }
+
+  if (isError || !listing) {
     return (
       <div className="container mx-auto px-4 py-16">
         <div className="text-center">

@@ -8,11 +8,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useAuthStore } from '@/stores/authStore'
+import { useSession, useLogout } from '@/hooks/use-auth'
 import { Role } from '@/lib/types'
 
 export function Header() {
-  const { user, isAuthenticated, logout } = useAuthStore()
+  const { data: user } = useSession()
+  const logoutMutation = useLogout()
+
+  const isAuthenticated = !!user
+
+  const handleLogout = () => {
+    logoutMutation.mutate()
+  }
 
   return (
     <header className="border-b bg-white sticky top-0 z-50">
@@ -57,7 +64,7 @@ export function Header() {
                   </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout} className="text-destructive">
+                <DropdownMenuItem onClick={handleLogout} className="text-destructive">
                   <LogOut className="mr-2 h-4 w-4" />
                   Se déconnecter
                 </DropdownMenuItem>

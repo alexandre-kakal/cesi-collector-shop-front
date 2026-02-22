@@ -2,9 +2,8 @@ import { useState, useMemo } from 'react'
 import { ListingGrid } from '@/components/listings/ListingGrid'
 import { SearchBar } from '@/components/listings/SearchBar'
 import { CategoryFilter } from '@/components/categories/CategoryFilter'
-import { useListingsStore } from '@/stores/listingsStore'
-import { useCategoriesStore } from '@/stores/categoriesStore'
-import { enrichListings } from '@/lib/mock-data'
+import { useListings } from '@/hooks/use-listings'
+import { useCategories } from '@/hooks/use-categories'
 import { ListingStatus } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,16 +17,15 @@ import { ArrowUpDown } from 'lucide-react'
 type SortOption = 'date-desc' | 'date-asc' | 'price-asc' | 'price-desc'
 
 export function HomePage() {
-  const allListings = useListingsStore((state) => state.listings)
-  const listings = useMemo(
-    () => enrichListings(allListings.filter((l) => l.status === ListingStatus.APPROVED)),
-    [allListings]
-  )
-  const categories = useCategoriesStore((state) => state.categories)
-
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null)
   const [sortBy, setSortBy] = useState<SortOption>('date-desc')
+
+  const { data: rawListings, isLoading: isLoadingListings } = useListings({ status: ListingStatus.APPROVED })
+  const { data: rawCategories, isLoading: isLoadingCategories } = useCategories()
+
+  const listings = useMemo(() => (Array.isArray(rawListings) ? rawListings : []), [rawListings])
+  const categories = useMemo(() => (Array.isArray(rawCategories) ? rawCategories : []), [rawCategories])
 
   const getListingsCount = (categoryId: string) => {
     return listings.filter((l) => l.categoryId === categoryId).length
@@ -82,6 +80,14 @@ export function HomePage() {
       case 'price-desc':
         return 'Prix décroissant'
     }
+  }
+
+  if (isLoadingListings || isLoadingCategories) {
+    return (
+      <div className="container mx-auto px-4 py-8 flex items-center justify-center min-h-[60vh]">
+        <p className="text-muted-foreground">Chargement...</p>
+      </div>
+    )
   }
 
   return (

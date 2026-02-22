@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom'
-import { useAuthStore } from '@/stores/authStore'
+import { useSession } from '@/hooks/use-auth'
 import { Role } from '@/lib/types'
 
 type PrivateRouteProps = {
@@ -7,13 +7,21 @@ type PrivateRouteProps = {
 }
 
 export function PrivateRoute({ roles }: PrivateRouteProps) {
-  const { isAuthenticated, user } = useAuthStore()
+  const { data: user, isLoading } = useSession()
 
-  if (!isAuthenticated) {
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p className="text-muted-foreground">Chargement...</p>
+      </div>
+    )
+  }
+
+  if (!user) {
     return <Navigate to="/login" replace />
   }
 
-  if (roles && user && !roles.includes(user.role)) {
+  if (roles && !roles.includes(user.role)) {
     return <Navigate to="/" replace />
   }
 

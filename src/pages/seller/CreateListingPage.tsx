@@ -1,34 +1,26 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
 import { ListingForm } from '@/components/listings/ListingForm'
-import { useListingsStore } from '@/stores/listingsStore'
-import { useAuthStore } from '@/stores/authStore'
+import { useCreateListing } from '@/hooks/use-listings'
 import type { ListingFormData } from '@/lib/types'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 export function CreateListingPage() {
   const navigate = useNavigate()
-  const user = useAuthStore((state) => state.user)
-  const createListing = useListingsStore((state) => state.createListing)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const createMutation = useCreateListing()
 
   const handleSubmit = async (data: ListingFormData) => {
-    if (!user) return
+    const formData = new FormData()
+    formData.append('title', data.title)
+    formData.append('description', data.description)
+    formData.append('price', data.price.toString())
+    formData.append('categoryId', data.categoryId)
 
-    setIsSubmitting(true)
-    try {
-      // Simulate API delay
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+    data.photos.forEach((file) => {
+      formData.append('photos', file)
+    })
 
-      createListing(user.id, data)
-      toast.success('Annonce créée avec succès ! Elle est maintenant en attente de modération.')
-      navigate('/seller/listings')
-    } catch (error) {
-      toast.error('Une erreur est survenue lors de la création de l\'annonce')
-    } finally {
-      setIsSubmitting(false)
-    }
+    await createMutation.mutateAsync(formData)
+    navigate('/seller/listings')
   }
 
   return (
@@ -43,7 +35,7 @@ export function CreateListingPage() {
         <CardContent>
           <ListingForm
             onSubmit={handleSubmit}
-            isSubmitting={isSubmitting}
+            isSubmitting={createMutation.isPending}
             submitLabel="Publier l'annonce"
           />
         </CardContent>

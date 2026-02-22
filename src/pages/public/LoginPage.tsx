@@ -1,17 +1,14 @@
-import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { toast } from 'sonner'
 import { ShoppingBag } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { useAuthStore } from '@/stores/authStore'
-import { Role } from '@/lib/types'
+import { useLogin } from '@/hooks/use-auth'
 
 const loginSchema = z.object({
   email: z.string().email('Email invalide'),
@@ -21,9 +18,7 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>
 
 export function LoginPage() {
-  const navigate = useNavigate()
-  const login = useAuthStore((state) => state.login)
-  const [isLoading, setIsLoading] = useState(false)
+  const loginMutation = useLogin()
 
   const {
     register,
@@ -34,25 +29,7 @@ export function LoginPage() {
   })
 
   const onSubmit = async (data: LoginFormData) => {
-    setIsLoading(true)
-    try {
-      await login(data.email, data.password)
-      toast.success('Connexion réussie !')
-
-      // Redirect based on role
-      const user = useAuthStore.getState().user
-      if (user?.role === Role.ADMIN) {
-        navigate('/admin/moderation')
-      } else if (user?.role === Role.SELLER) {
-        navigate('/seller/listings')
-      } else {
-        navigate('/')
-      }
-    } catch (error) {
-      toast.error('Email ou mot de passe incorrect')
-    } finally {
-      setIsLoading(false)
-    }
+    await loginMutation.mutateAsync(data)
   }
 
   return (
@@ -97,8 +74,8 @@ export function LoginPage() {
               )}
             </div>
 
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? 'Connexion...' : 'Se connecter'}
+            <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
+              {loginMutation.isPending ? 'Connexion...' : 'Se connecter'}
             </Button>
 
             <div className="text-center text-sm text-muted-foreground">

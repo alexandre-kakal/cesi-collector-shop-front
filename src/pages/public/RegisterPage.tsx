@@ -1,9 +1,7 @@
-import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { toast } from 'sonner'
 import { ShoppingBag } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -11,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Role } from '@/lib/types'
+import { useRegister } from '@/hooks/use-auth'
 
 const registerSchema = z.object({
   name: z.string().min(2, 'Le nom doit contenir au moins 2 caractères'),
@@ -26,8 +25,7 @@ const registerSchema = z.object({
 type RegisterFormData = z.infer<typeof registerSchema>
 
 export function RegisterPage() {
-  const navigate = useNavigate()
-  const [isLoading, setIsLoading] = useState(false)
+  const registerMutation = useRegister()
 
   const {
     register,
@@ -40,19 +38,9 @@ export function RegisterPage() {
     },
   })
 
-  const onSubmit = async (_data: RegisterFormData) => {
-    setIsLoading(true)
-    try {
-      // Simulate API delay
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-
-      toast.success('Compte créé avec succès ! Veuillez vous connecter.')
-      navigate('/login')
-    } catch (error) {
-      toast.error('Une erreur est survenue')
-    } finally {
-      setIsLoading(false)
-    }
+  const onSubmit = async (data: RegisterFormData) => {
+    const { confirmPassword, ...registerData } = data
+    await registerMutation.mutateAsync(registerData)
   }
 
   return (
@@ -149,8 +137,8 @@ export function RegisterPage() {
               )}
             </div>
 
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? 'Création...' : 'Créer mon compte'}
+            <Button type="submit" className="w-full" disabled={registerMutation.isPending}>
+              {registerMutation.isPending ? 'Création...' : 'Créer mon compte'}
             </Button>
 
             <div className="text-center text-sm">

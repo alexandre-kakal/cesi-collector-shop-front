@@ -1,17 +1,20 @@
 import { useState, useMemo } from 'react'
-import { useModerationStore } from '@/stores/moderationStore'
-import { enrichModerationLogs } from '@/lib/mock-data'
+import { useModerationLogs } from '@/hooks/use-moderation'
 import { ModerationAction } from '@/lib/types'
 import { ModerationLogsTable } from '@/components/moderation/ModerationLogsTable'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { FileText } from 'lucide-react'
 
 export function ModerationLogsPage() {
-  const logs = useModerationStore((state) => state.logs)
+  const { data: logs = [], isLoading } = useModerationLogs()
   const [activeTab, setActiveTab] = useState<'all' | ModerationAction>('all')
 
-  const enrichedLogs = enrichModerationLogs(logs).sort(
-    (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+  const enrichedLogs = useMemo(
+    () =>
+      [...logs].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      ),
+    [logs]
   )
 
   const filteredLogs = useMemo(() => {
@@ -21,8 +24,22 @@ export function ModerationLogsPage() {
     return enrichedLogs.filter((log) => log.action === activeTab)
   }, [enrichedLogs, activeTab])
 
-  const approveCount = enrichedLogs.filter((l) => l.action === ModerationAction.APPROVE).length
-  const rejectCount = enrichedLogs.filter((l) => l.action === ModerationAction.REJECT).length
+  const approveCount = useMemo(
+    () => enrichedLogs.filter((l) => l.action === ModerationAction.APPROVE).length,
+    [enrichedLogs]
+  )
+  const rejectCount = useMemo(
+    () => enrichedLogs.filter((l) => l.action === ModerationAction.REJECT).length,
+    [enrichedLogs]
+  )
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <p className="text-muted-foreground">Chargement...</p>
+      </div>
+    )
+  }
 
   return (
     <div>

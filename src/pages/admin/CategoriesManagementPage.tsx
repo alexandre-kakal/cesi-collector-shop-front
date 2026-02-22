@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useCategoriesStore } from '@/stores/categoriesStore'
+import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory } from '@/hooks/use-categories'
 import type { Category, CategoryFormData } from '@/lib/types'
 import { CategoriesTable } from '@/components/categories/CategoriesTable'
 import {
@@ -20,15 +20,19 @@ import { toast } from 'sonner'
 type CategoryDialogMode = 'create' | 'edit' | 'delete' | null
 
 export function CategoriesManagementPage() {
-  const categories = useCategoriesStore((state) => state.categories)
-  const getCategoryListingsCount = useCategoriesStore((state) => state.getCategoryListingsCount)
-  const createCategory = useCategoriesStore((state) => state.createCategory)
-  const updateCategory = useCategoriesStore((state) => state.updateCategory)
-  const deleteCategory = useCategoriesStore((state) => state.deleteCategory)
+  const { data: categories = [], isLoading } = useCategories()
+  const createMutation = useCreateCategory()
+  const updateMutation = useUpdateCategory()
+  const deleteMutation = useDeleteCategory()
 
   const [dialogMode, setDialogMode] = useState<CategoryDialogMode>(null)
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
   const [formData, setFormData] = useState<CategoryFormData>({ name: '', description: '' })
+
+  const getCategoryListingsCount = (categoryId: string) => {
+    const category = categories.find((c) => c.id === categoryId)
+    return category?._count?.listings || 0
+  }
 
   const openCreateDialog = () => {
     setFormData({ name: '', description: '' })
@@ -52,37 +56,38 @@ export function CategoriesManagementPage() {
     setFormData({ name: '', description: '' })
   }
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!formData.name.trim()) {
       toast.error('Le nom de la catégorie est requis')
       return
     }
 
     if (dialogMode === 'create') {
-      createCategory(formData)
-      toast.success('Catégorie créée avec succès')
+      await createMutation.mutateAsync(formData)
     } else if (dialogMode === 'edit' && selectedCategory) {
-      updateCategory(selectedCategory.id, formData)
-      toast.success('Catégorie modifiée avec succès')
+      await updateMutation.mutateAsync({ id: selectedCategory.id, data: formData })
     }
 
     closeDialog()
   }
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!selectedCategory) return
 
     try {
-      deleteCategory(selectedCategory.id)
-      toast.success('Catégorie supprimée avec succès')
+      await deleteMutation.mutateAsync(selectedCategory.id)
       closeDialog()
     } catch (error) {
-      if (error instanceof Error) {
-        toast.error(error.message)
-      } else {
-        toast.error('Une erreur est survenue')
-      }
+      // Error is already handled by the mutation hook
     }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <p className="text-muted-foreground">Chargement...</p>
+      </div>
+    )
   }
 
   return (

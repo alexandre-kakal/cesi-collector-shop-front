@@ -1,8 +1,7 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { useListingsStore } from '@/stores/listingsStore'
-import { useAuthStore } from '@/stores/authStore'
-import { enrichListings } from '@/lib/mock-data'
+import { useListings, useDeleteListing } from '@/hooks/use-listings'
+import { useSession } from '@/hooks/use-auth'
 import type { Listing } from '@/lib/types'
 import { ListingStatus } from '@/lib/types'
 import { ListingsTable } from '@/components/listings/ListingsTable'
@@ -20,34 +19,53 @@ import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 
 export function MyListingsPage() {
-  const user = useAuthStore((state) => state.user)
-  const allListings = useListingsStore((state) => state.listings)
-  const deleteListing = useListingsStore((state) => state.deleteListing)
-
-  const myListings = enrichListings(allListings.filter((l) => l.sellerId === user?.id))
+  const { data: user } = useSession()
+  const { data: allListings = [], isLoading } = useListings({ sellerId: user?.id })
+  const deleteMutation = useDeleteListing()
 
   const [activeTab, setActiveTab] = useState<'all' | ListingStatus>('all')
   const [listingToDelete, setListingToDelete] = useState<Listing | null>(null)
 
-  const filteredListings =
-    activeTab === 'all'
-      ? myListings
-      : myListings.filter((l) => l.status === activeTab)
+  const myListings = useMemo(() => allListings, [allListings])
 
-  const pendingCount = myListings.filter((l) => l.status === ListingStatus.PENDING).length
-  const approvedCount = myListings.filter((l) => l.status === ListingStatus.APPROVED).length
-  const rejectedCount = myListings.filter((l) => l.status === ListingStatus.REJECTED).length
+  const filteredListings = useMemo(
+    () =>
+      activeTab === 'all'
+        ? myListings
+        : myListings.filter((l) => l.status === activeTab),
+    [myListings, activeTab]
+  )
+
+  const pendingCount = useMemo(
+    () => myListings.filter((l) => l.status === ListingStatus.PENDING).length,
+    [myListings]
+  )
+  const approvedCount = useMemo(
+    () => myListings.filter((l) => l.status === ListingStatus.APPROVED).length,
+    [myListings]
+  )
+  const rejectedCount = useMemo(
+    () => myListings.filter((l) => l.status === ListingStatus.REJECTED).length,
+    [myListings]
+  )
 
   const handleDelete = (listing: Listing) => {
     setListingToDelete(listing)
   }
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (listingToDelete) {
-      deleteListing(listingToDelete.id)
-      toast.success('Annonce supprimée avec succès')
+      await deleteMutation.mutateAsync(listingToDelete.id)
       setListingToDelete(null)
     }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <p className="text-muted-foreground">Chargement...</p>
+      </div>
+    )
   }
 
   return (
