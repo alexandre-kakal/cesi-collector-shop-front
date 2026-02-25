@@ -3,9 +3,9 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { ListingForm } from '@/components/listings/ListingForm'
 import { useListing, useUpdateListing } from '@/hooks/use-listings'
+import { mediaService } from '@/services/media.service'
 import { useSession } from '@/hooks/use-auth'
 import type { ListingFormData } from '@/lib/types'
-import { ListingStatus } from '@/lib/types'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ArrowLeft } from 'lucide-react'
 
@@ -17,8 +17,7 @@ export function EditListingPage() {
   const updateMutation = useUpdateListing()
 
   useEffect(() => {
-    // Redirect if listing doesn't exist, doesn't belong to user, or is not PENDING
-    if (!isLoading && (!listing || listing.sellerId !== user?.id || listing.status !== ListingStatus.PENDING)) {
+    if (!isLoading && (!listing || listing.sellerId !== user?.id)) {
       toast.error('Cette annonce ne peut pas être modifiée')
       navigate('/seller/listings')
     }
@@ -35,22 +34,23 @@ export function EditListingPage() {
   if (!listing) return null
 
   const handleSubmit = async (data: ListingFormData) => {
-    const formData = new FormData()
-    formData.append('title', data.title)
-    formData.append('description', data.description)
-    formData.append('price', data.price.toString())
-    formData.append('categoryId', data.categoryId)
-
-    data.photos.forEach((file) => {
-      formData.append('photos', file)
+    await updateMutation.mutateAsync({
+      id: listing.id,
+      data: {
+        title: data.title,
+        description: data.description,
+        price: data.price,
+        categoryId: data.categoryId,
+      },
     })
 
-    await updateMutation.mutateAsync({ id: listing.id, data: formData })
+    const filesToUpload = data.photos.filter((p): p is File => p instanceof File)
+    for (const file of filesToUpload) {
+      await mediaService.upload(file, listing.id)
+    }
+
     navigate('/seller/listings')
   }
-
-  // Convert existing photos to File objects (mock for this demo)
-  const defaultPhotos: File[] = []
 
   return (
     <div className="max-w-4xl">
@@ -76,7 +76,16 @@ export function EditListingPage() {
               description: listing.description || '',
               price: listing.price,
               categoryId: listing.categoryId,
-              photos: [],
+              photos: (listing.photos ?? [])
+                .sort((a, b) => a.order - b.order)
+                .map((p) => {
+                  const url =
+                    p.media?.variants?.find((v) => v.variantType === 'OPTIMIZED')?.url ||
+                    p.media?.originalUrl ||
+                    ''
+                  return url ? { id: p.mediaId, url } : null
+                })
+                .filter((x): x is { id: string; url: string } => x !== null),
             }}
             onSubmit={handleSubmit}
             isSubmitting={updateMutation.isPending}

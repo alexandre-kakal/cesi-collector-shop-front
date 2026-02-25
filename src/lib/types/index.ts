@@ -65,6 +65,7 @@ export type MediaVariant = {
   mediaFileId: string
   variantType: VariantType
   storageKey: string
+  url?: string
   width: number
   height: number
   size: number
@@ -80,6 +81,7 @@ export type MediaFile = {
   mimeType: string
   size: number
   storageKey: string
+  originalUrl?: string
   status: MediaStatus
   variants: MediaVariant[]
   createdAt: Date
@@ -150,12 +152,18 @@ export type RegisterFormData = {
   role: Role
 }
 
+/** Photo déjà présente sur le serveur (affichage en édition) */
+export type ExistingPhoto = {
+  id: string
+  url: string
+}
+
 export type ListingFormData = {
   title: string
   description: string
   price: number
   categoryId: string
-  photos: File[]
+  photos: (File | ExistingPhoto)[]
 }
 
 export type CategoryFormData = {

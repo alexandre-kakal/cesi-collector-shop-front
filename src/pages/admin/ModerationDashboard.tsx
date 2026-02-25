@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useModerationQueue, useApproveListing, useRejectListing } from '@/hooks/use-moderation'
-import type { Listing } from '@/lib/types'
+import type { ModerationQueueItemWithListing } from '@/services/moderation.service'
 import { ModerationTable } from '@/components/moderation/ModerationTable'
 import {
   Dialog,
@@ -18,40 +18,40 @@ import { Badge } from '@/components/ui/badge'
 import { Shield } from 'lucide-react'
 
 export function ModerationDashboard() {
-  const { data: allListings = [], isLoading } = useModerationQueue()
+  const { data: queueItems = [], isLoading } = useModerationQueue()
   const approveMutation = useApproveListing()
   const rejectMutation = useRejectListing()
 
-  const [listingToReject, setListingToReject] = useState<Listing | null>(null)
+  const [itemToReject, setItemToReject] = useState<ModerationQueueItemWithListing | null>(null)
   const [rejectionReason, setRejectionReason] = useState('')
 
-  const enrichedListings = useMemo(
+  const sortedItems = useMemo(
     () =>
-      [...allListings].sort(
+      [...queueItems].sort(
         (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
       ),
-    [allListings]
+    [queueItems]
   )
 
-  const handleApprove = async (listing: Listing) => {
-    await approveMutation.mutateAsync(listing.id)
+  const handleApprove = async (item: ModerationQueueItemWithListing) => {
+    await approveMutation.mutateAsync(item.id)
   }
 
-  const handleRejectClick = (listing: Listing) => {
-    setListingToReject(listing)
+  const handleRejectClick = (item: ModerationQueueItemWithListing) => {
+    setItemToReject(item)
     setRejectionReason('')
   }
 
   const confirmReject = async () => {
-    if (!listingToReject) return
+    if (!itemToReject) return
 
     if (!rejectionReason.trim()) {
       toast.error('Veuillez indiquer un motif de rejet')
       return
     }
 
-    await rejectMutation.mutateAsync({ id: listingToReject.id, reason: rejectionReason })
-    setListingToReject(null)
+    await rejectMutation.mutateAsync({ id: itemToReject.id, reason: rejectionReason })
+    setItemToReject(null)
     setRejectionReason('')
   }
 
@@ -76,11 +76,11 @@ export function ModerationDashboard() {
           </p>
         </div>
         <Badge variant="outline" className="text-lg px-4 py-2">
-          {enrichedListings.length} en attente
+          {sortedItems.length} en attente
         </Badge>
       </div>
 
-      {enrichedListings.length > 0 && (
+      {sortedItems.length > 0 && (
         <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded-lg">
           <h3 className="font-semibold text-sm mb-2">ℹ️ Consignes de modération</h3>
           <ul className="text-sm text-muted-foreground space-y-1">
@@ -93,18 +93,18 @@ export function ModerationDashboard() {
       )}
 
       <ModerationTable
-        listings={enrichedListings}
+        items={sortedItems}
         onApprove={handleApprove}
         onReject={handleRejectClick}
       />
 
       {/* Reject Dialog */}
-      <Dialog open={!!listingToReject} onOpenChange={() => setListingToReject(null)}>
+      <Dialog open={!!itemToReject} onOpenChange={() => setItemToReject(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Rejeter l'annonce</DialogTitle>
             <DialogDescription>
-              Indiquez le motif de rejet pour l'annonce "{listingToReject?.title}".
+              Indiquez le motif de rejet pour l'annonce "{itemToReject?.listing?.title}".
               Le vendeur recevra ce message.
             </DialogDescription>
           </DialogHeader>
@@ -119,7 +119,7 @@ export function ModerationDashboard() {
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setListingToReject(null)}>
+            <Button variant="outline" onClick={() => setItemToReject(null)}>
               Annuler
             </Button>
             <Button

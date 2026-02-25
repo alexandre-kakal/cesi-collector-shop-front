@@ -1,18 +1,18 @@
-import { Listing } from '@/lib/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatPrice, formatDateTime } from '@/lib/utils'
 import { Check, X as XIcon, Eye } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import type { ModerationQueueItemWithListing } from '@/services/moderation.service'
 
 type ModerationTableProps = {
-  listings: Listing[]
-  onApprove: (listing: Listing) => void
-  onReject: (listing: Listing) => void
+  items: ModerationQueueItemWithListing[]
+  onApprove: (item: ModerationQueueItemWithListing) => void
+  onReject: (item: ModerationQueueItemWithListing) => void
 }
 
-export function ModerationTable({ listings, onApprove, onReject }: ModerationTableProps) {
-  if (listings.length === 0) {
+export function ModerationTable({ items, onApprove, onReject }: ModerationTableProps) {
+  if (items.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground">
         Aucune annonce en attente de modération
@@ -36,15 +36,16 @@ export function ModerationTable({ listings, onApprove, onReject }: ModerationTab
             </tr>
           </thead>
           <tbody>
-            {listings.map((listing) => {
+            {items.map((item) => {
+              const listing = item.listing
+              const photos = listing.photos ?? []
               const thumbnailUrl =
-                listing.photos[0]?.media?.variants?.find((v) => v.variantType === 'THUMB')
-                  ?.storageKey ||
-                listing.photos[0]?.media?.storageKey ||
+                photos[0]?.media?.variants?.find((v) => v.variantType === 'THUMB')?.url ||
+                photos[0]?.media?.originalUrl ||
                 'https://placehold.co/100x100?text=No+Image'
 
               return (
-                <tr key={listing.id} className="border-t hover:bg-muted/30">
+                <tr key={item.id} className="border-t hover:bg-muted/30">
                   <td className="p-4">
                     <div className="w-16 h-16 rounded-md overflow-hidden bg-muted">
                       <img
@@ -88,7 +89,7 @@ export function ModerationTable({ listings, onApprove, onReject }: ModerationTab
                         size="sm"
                         variant="outline"
                         className="text-green-600 hover:text-green-700 hover:bg-green-50"
-                        onClick={() => onApprove(listing)}
+                        onClick={() => onApprove(item)}
                       >
                         <Check className="h-4 w-4 mr-1" />
                         Approuver
@@ -97,7 +98,7 @@ export function ModerationTable({ listings, onApprove, onReject }: ModerationTab
                         size="sm"
                         variant="outline"
                         className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                        onClick={() => onReject(listing)}
+                        onClick={() => onReject(item)}
                       >
                         <XIcon className="h-4 w-4 mr-1" />
                         Rejeter

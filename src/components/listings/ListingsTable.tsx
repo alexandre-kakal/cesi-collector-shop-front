@@ -22,9 +22,6 @@ export function ListingsTable({ listings, onDelete }: ListingsTableProps) {
     }
   }
 
-  const canEdit = (listing: Listing) => listing.status === ListingStatus.PENDING
-  const canDelete = (listing: Listing) => listing.status === ListingStatus.PENDING
-
   if (listings.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground">
@@ -51,8 +48,8 @@ export function ListingsTable({ listings, onDelete }: ListingsTableProps) {
             {listings.map((listing) => {
               const thumbnailUrl =
                 listing.photos[0]?.media?.variants?.find((v) => v.variantType === 'THUMB')
-                  ?.storageKey ||
-                listing.photos[0]?.media?.storageKey ||
+                  ?.url ||
+                listing.photos[0]?.media?.originalUrl ||
                 'https://placehold.co/100x100?text=No+Image'
 
               return (
@@ -88,23 +85,19 @@ export function ListingsTable({ listings, onDelete }: ListingsTableProps) {
                           <Eye className="h-4 w-4" />
                         </Button>
                       </Link>
-                      {canEdit(listing) && (
-                        <Link to={`/seller/listings/${listing.id}/edit`}>
-                          <Button size="sm" variant="ghost">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        </Link>
-                      )}
-                      {canDelete(listing) && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => onDelete(listing)}
-                        >
-                          <Trash2 className="h-4 w-4" />
+                      <Link to={`/seller/listings/${listing.id}/edit`}>
+                        <Button size="sm" variant="ghost">
+                          <Edit className="h-4 w-4" />
                         </Button>
-                      )}
+                      </Link>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => onDelete(listing)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   </td>
                 </tr>

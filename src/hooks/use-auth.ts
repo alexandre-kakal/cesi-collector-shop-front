@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { authService, type LoginDto, type RegisterDto } from '@/services/auth.service'
+import { authService } from '@/services/auth.service'
 
 export const authKeys = {
   session: ['auth', 'session'] as const,

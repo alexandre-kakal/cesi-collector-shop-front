@@ -2,10 +2,17 @@ import { useState, useCallback } from 'react'
 import { Upload, X, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import type { ExistingPhoto } from '@/lib/types'
+
+type PhotoItem = File | ExistingPhoto
+
+function isFile(p: PhotoItem): p is File {
+  return p instanceof File
+}
 
 type PhotoUploadProps = {
-  photos: File[]
-  onChange: (photos: File[]) => void
+  photos: PhotoItem[]
+  onChange: (photos: PhotoItem[]) => void
   maxPhotos?: number
 }
 
@@ -21,7 +28,7 @@ export function PhotoUpload({ photos, onChange, maxPhotos = 5 }: PhotoUploadProp
       const filesToAdd = newFiles.slice(0, remainingSlots)
 
       if (filesToAdd.length > 0) {
-        onChange([...photos, ...filesToAdd])
+        onChange([...photos, ...filesToAdd] as PhotoItem[])
       }
     },
     [photos, onChange, maxPhotos]
@@ -60,14 +67,16 @@ export function PhotoUpload({ photos, onChange, maxPhotos = 5 }: PhotoUploadProp
       {photos.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
           {photos.map((photo, index) => {
-            const url = URL.createObjectURL(photo)
+            const src = isFile(photo)
+              ? URL.createObjectURL(photo)
+              : photo.url
             return (
-              <div key={index} className="relative aspect-square group">
+              <div key={isFile(photo) ? index : photo.id} className="relative aspect-square group">
                 <img
-                  src={url}
+                  src={src}
                   alt={`Photo ${index + 1}`}
                   className="w-full h-full object-cover rounded-md border"
-                  onLoad={() => URL.revokeObjectURL(url)}
+                  onLoad={() => isFile(photo) && URL.revokeObjectURL(src)}
                 />
                 <button
                   type="button"

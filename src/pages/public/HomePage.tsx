@@ -54,9 +54,9 @@ export function HomePage() {
     result.sort((a, b) => {
       switch (sortBy) {
         case 'date-desc':
-          return b.createdAt.getTime() - a.createdAt.getTime()
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         case 'date-asc':
-          return a.createdAt.getTime() - b.createdAt.getTime()
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
         case 'price-asc':
           return a.price - b.price
         case 'price-desc':

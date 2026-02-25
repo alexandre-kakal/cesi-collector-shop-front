@@ -1,24 +1,32 @@
-import { Link } from 'react-router-dom'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import { ShoppingBag } from 'lucide-react'
+import { Link } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { ShoppingBag } from "lucide-react";
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { useLogin } from '@/hooks/use-auth'
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { useLogin } from "@/hooks/use-auth";
 
 const loginSchema = z.object({
-  email: z.string().email('Email invalide'),
-  password: z.string().min(6, 'Le mot de passe doit contenir au moins 6 caractères'),
-})
+  email: z.string().email("Email invalide"),
+  password: z
+    .string()
+    .min(6, "Le mot de passe doit contenir au moins 6 caractères"),
+});
 
-type LoginFormData = z.infer<typeof loginSchema>
+type LoginFormData = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
-  const loginMutation = useLogin()
+  const loginMutation = useLogin();
 
   const {
     register,
@@ -26,11 +34,11 @@ export function LoginPage() {
     formState: { errors },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
-  })
+  });
 
   const onSubmit = async (data: LoginFormData) => {
-    await loginMutation.mutateAsync(data)
-  }
+    await loginMutation.mutateAsync(data);
+  };
 
   return (
     <div className="container mx-auto px-4 py-16 flex items-center justify-center min-h-[calc(100vh-4rem)]">
@@ -54,10 +62,12 @@ export function LoginPage() {
                 id="email"
                 type="email"
                 placeholder="votre@email.com"
-                {...register('email')}
+                {...register("email")}
               />
               {errors.email && (
-                <p className="text-sm text-destructive">{errors.email.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.email.message}
+                </p>
               )}
             </div>
 
@@ -67,30 +77,45 @@ export function LoginPage() {
                 id="password"
                 type="password"
                 placeholder="••••••••"
-                {...register('password')}
+                {...register("password")}
               />
               {errors.password && (
-                <p className="text-sm text-destructive">{errors.password.message}</p>
+                <p className="text-sm text-destructive">
+                  {errors.password.message}
+                </p>
               )}
             </div>
 
-            <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
-              {loginMutation.isPending ? 'Connexion...' : 'Se connecter'}
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={loginMutation.isPending}
+            >
+              {loginMutation.isPending ? "Connexion..." : "Se connecter"}
             </Button>
 
             <div className="text-center text-sm text-muted-foreground">
-              <p className="mb-4">
-                Comptes de test :
-              </p>
+              <p className="mb-4">Comptes de test :</p>
               <div className="text-xs space-y-1 bg-muted p-3 rounded-md">
-                <p><strong>Admin :</strong> admin@collector.shop / password123</p>
-                <p><strong>Vendeur :</strong> seller@collector.shop / password123</p>
-                <p><strong>Acheteur :</strong> buyer@collector.shop / password123</p>
+                <p>
+                  <strong>Admin :</strong> admin@collector-shop.local /
+                  Password123!
+                </p>
+                <p>
+                  <strong>Vendeur :</strong> seller@collector-shop.local /
+                  Password123!
+                </p>
+                <p>
+                  <strong>Acheteur :</strong> buyer@collector-shop.local /
+                  Password123!
+                </p>
               </div>
             </div>
 
             <div className="text-center text-sm">
-              <span className="text-muted-foreground">Pas encore de compte ? </span>
+              <span className="text-muted-foreground">
+                Pas encore de compte ?{" "}
+              </span>
               <Link to="/register" className="text-primary hover:underline">
                 S'inscrire
               </Link>
@@ -99,5 +124,5 @@ export function LoginPage() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

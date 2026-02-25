@@ -10,8 +10,8 @@ type ListingCardProps = {
 
 export function ListingCard({ listing }: ListingCardProps) {
   const thumbnailUrl =
-    listing.photos[0]?.media?.variants?.find((v) => v.variantType === 'THUMB')?.storageKey ||
-    listing.photos[0]?.media?.storageKey ||
+    listing.photos[0]?.media?.variants?.find((v) => v.variantType === 'THUMB')?.url ||
+    listing.photos[0]?.media?.originalUrl ||
     'https://placehold.co/400x300?text=No+Image'
 
   return (

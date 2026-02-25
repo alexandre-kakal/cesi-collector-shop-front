@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { ListingForm } from '@/components/listings/ListingForm'
 import { useCreateListing } from '@/hooks/use-listings'
+import { mediaService } from '@/services/media.service'
 import type { ListingFormData } from '@/lib/types'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
@@ -9,17 +10,18 @@ export function CreateListingPage() {
   const createMutation = useCreateListing()
 
   const handleSubmit = async (data: ListingFormData) => {
-    const formData = new FormData()
-    formData.append('title', data.title)
-    formData.append('description', data.description)
-    formData.append('price', data.price.toString())
-    formData.append('categoryId', data.categoryId)
-
-    data.photos.forEach((file) => {
-      formData.append('photos', file)
+    const listing = await createMutation.mutateAsync({
+      title: data.title,
+      description: data.description,
+      price: data.price,
+      categoryId: data.categoryId,
     })
 
-    await createMutation.mutateAsync(formData)
+    const filesToUpload = data.photos.filter((p): p is File => p instanceof File)
+    for (const file of filesToUpload) {
+      await mediaService.upload(file, listing.id)
+    }
+
     navigate('/seller/listings')
   }
 

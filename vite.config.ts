@@ -10,4 +10,17 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+    strictPort: true,
+    hmr: {
+      clientPort: 8080,  // Le client se connecte via nginx sur le port 8080
+      path: '/__vite_hmr',
+    },
+    allowedHosts: ['localhost', 'frontend', 'cesi-shop.local'],
+    watch: {
+      usePolling: true,  // Pour Docker
+    },
+  },
 })

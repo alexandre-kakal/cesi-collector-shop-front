@@ -42,8 +42,8 @@ export function ListingDetailPage() {
 
   const photos = listing.photos.map((photo) => {
     const optimizedUrl =
-      photo.media?.variants?.find((v) => v.variantType === 'OPTIMIZED')?.storageKey ||
-      photo.media?.storageKey ||
+      photo.media?.variants?.find((v) => v.variantType === 'OPTIMIZED')?.url ||
+      photo.media?.originalUrl ||
       'https://placehold.co/800x600?text=No+Image'
     return optimizedUrl
   })

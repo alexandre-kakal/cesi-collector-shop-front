@@ -16,7 +16,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Plus } from 'lucide-react'
-import { toast } from 'sonner'
 
 export function MyListingsPage() {
   const { data: user } = useSession()
